@@ -1,0 +1,11 @@
+{
+  "audio_duration": 15,
+  "segments": [
+    {
+      "speaker_label": "SPEAKER_00",
+      "start": 0.0,
+      "end": 15.0,
+      "text": "Hola, llevo tres dias sin internet en la oficina y nadie me contesta, necesito una solucion urgente."
+    }
+  ]
+}
