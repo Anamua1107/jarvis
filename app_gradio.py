@@ -28,8 +28,11 @@ from ingestion.conditioning import build_frame  # noqa: E402
 ORCH = Orchestrator()
 
 
-def _artifacts(resp: JarvisResponse) -> list[str]:
-    return [p for r in resp.results for p in r.artifacts.values() if Path(p).exists()]
+def _artifacts(resp: JarvisResponse):
+    """Figuras con leyenda «Agente · nombre»; la galería se oculta si no hay ninguna."""
+    figs = [(p, f"{r.agent_id} · {k.replace('_', ' ')}")
+            for r in resp.results for k, p in r.artifacts.items() if Path(p).exists()]
+    return gr.update(value=figs, visible=bool(figs))
 
 
 def _info(resp: JarvisResponse) -> str:
@@ -48,7 +51,7 @@ def chat(text, files, audio, history, session):
         frame = build_frame(text=text or "", files=paths or None, meta={"plots": True})
     except Exception as exc:  # entrada vacía, etc.
         history += [{"role": "assistant", "content": f"⛔ {exc}"}]
-        return history, "", None, None, [], "", session
+        return history, "", None, None, gr.update(value=[], visible=False), "", session
     label = (text or "").strip() or "(archivo adjunto)"
     if paths:
         label += "  \n📎 " + ", ".join(Path(p).name for p in paths)
@@ -58,7 +61,7 @@ def chat(text, files, audio, history, session):
 
 
 def new_session():
-    return [], ORCH.new_session(), [], ""
+    return [], ORCH.new_session(), gr.update(value=[], visible=False), ""
 
 
 def run_case(case_id):
@@ -117,7 +120,7 @@ with gr.Blocks(title="JARVIS · PDS") as demo:
         with gr.Row():
             files = gr.File(label="Archivos (CSV/XLSX de capturas, audios)", file_count="multiple", type="filepath")
             mic = gr.Audio(label="Nota de voz (micrófono o archivo)", type="filepath", sources=["microphone", "upload"])
-        gallery = gr.Gallery(label="Figuras generadas", columns=2, height=380)
+        gallery = gr.Gallery(label="Figuras generadas", columns=2, height=380, visible=False)
         reset = gr.Button("Nueva sesión")
         ins = [txt, files, mic, chatbot, session]
         outs = [chatbot, txt, files, mic, gallery, info, session]
@@ -132,7 +135,7 @@ with gr.Blocks(title="JARVIS · PDS") as demo:
         run_b = gr.Button("Ejecutar caso", variant="primary")
         case_out = gr.Markdown()
         case_info = gr.Markdown()
-        case_gal = gr.Gallery(label="Figuras", columns=2, height=380)
+        case_gal = gr.Gallery(label="Figuras", columns=2, height=380, visible=False)
         run_b.click(run_case, case_dd, [case_out, case_gal, case_info])
 
     with gr.Tab("Observabilidad"):
@@ -160,3 +163,4 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=7860)
     a = ap.parse_args()
     demo.launch(share=a.share, server_port=a.port, theme=gr.themes.Soft())
+
